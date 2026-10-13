@@ -1,0 +1,79 @@
+@{
+    bool IsActive(string controller) =>
+        string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), controller, StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SMTP Mail Shooter</title>
+    @* Runs before first paint so there is no light/dark flash *@
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', dark);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" asp-controller="Mail" asp-action="Index">
+                <span class="brand-mark">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+                </span>
+                OLS Mail Shooter
+            </a>
+
+            <div class="flex items-center gap-1">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <nav id="mainNav" class="topbar-nav" aria-label="Main">
+                        <a class="nav-link" asp-controller="Templates" asp-action="Index" aria-current="@(IsActive("Templates") ? "page" : "false")">Templates</a>
+                        <a class="nav-link" asp-controller="Mail" asp-action="Index" aria-current="@(IsActive("Mail") ? "page" : "false")">Send Mail</a>
+                        <a class="nav-link" asp-controller="Config" asp-action="Index" aria-current="@(IsActive("Config") ? "page" : "false")">Config</a>
+                        <a class="nav-link" asp-controller="Account" asp-action="ChangePassword" aria-current="@(IsActive("Account") ? "page" : "false")">Change Password</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                            <button class="nav-link w-full text-left" type="submit">Logout</button>
+                        </form>
+                    </nav>
+                }
+
+                <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle light / dark theme" title="Toggle theme">
+                    <svg class="hidden size-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+                    <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                </button>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <button type="button" class="btn btn-ghost btn-icon md:hidden" data-nav-toggle aria-controls="mainNav" aria-expanded="false" aria-label="Toggle menu">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                    </button>
+                }
+            </div>
+        </div>
+    </header>
+
+    <main class="container-page">
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success" role="status">@success</div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-error" role="alert">@error</div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">Orion Legals · SMTP Mail Shooter</footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

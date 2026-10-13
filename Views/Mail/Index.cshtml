@@ -1,0 +1,85 @@
+@model SendMailViewModel
+@{ ViewData["Title"] = "Send Mail"; }
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jodit@4/es2021/jodit.min.css" />
+<section class="page-header">
+    <div>
+        <div class="eyebrow">COMPOSE</div>
+        <h1 class="page-title">Send an email</h1>
+        <p class="page-description">Compose an email using the saved SMTP configuration. Messages are not saved as history.</p>
+    </div>
+</section>
+<section class="card">
+    <div class="card-body">
+        <form asp-action="Index" method="post" id="mailForm" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="field">
+                <label for="templatePicker" class="label">Template <span class="field-hint">Optional; <a class="link" asp-controller="Templates" asp-action="Index">manage templates</a></span></label>
+                <select id="templatePicker" class="input">
+                    <option value="">-- Select a template --</option>
+                    @foreach (var t in Model.Templates)
+                    {
+                        <option value="@t.Id">@t.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label asp-for="To" class="label">To <span class="field-hint">Separate multiple addresses with semicolons</span></label>
+                <input asp-for="To" class="input" placeholder="recipient@example.com" required />
+                <span asp-validation-for="To" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Cc" class="label">CC <span class="field-hint">Optional; separate addresses with semicolons</span></label>
+                <input asp-for="Cc" class="input" placeholder="team@example.com" />
+                <span asp-validation-for="Cc" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Subject" class="label">Subject</label>
+                <input asp-for="Subject" class="input" maxlength="300" required />
+                <span asp-validation-for="Subject" class="field-error"></span>
+            </div>
+            <div class="field">
+                <div class="flex items-center justify-between gap-2">
+                    <label asp-for="HtmlBody" class="label">Message</label>
+                    <span class="field-hint">Max 200 KB</span>
+                </div>
+                <textarea asp-for="HtmlBody" class="input" rows="14"></textarea>
+                <span asp-validation-for="HtmlBody" class="field-error"></span>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Send email</button>
+                <button class="btn btn-secondary" type="button" id="clearBody">Clear body</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_JoditScripts" />
+    <script>
+        const editor = createEditor('#HtmlBody', 450);
+        const picker = document.getElementById('templatePicker');
+        const hasText = () => editor.value && editor.value.replace(/<[^>]*>/g, '').trim() !== '';
+
+        picker.addEventListener('change', async () => {
+            if (!picker.value) return;
+            if (hasText() && !confirm('This will replace the current message. Continue?')) { picker.value = ''; return; }
+            try {
+                const res = await fetch('/Templates/Get/' + encodeURIComponent(picker.value), { credentials: 'same-origin' });
+                if (!res.ok) throw new Error();
+                const t = await res.json();
+                editor.value = t.htmlBody;
+                if (t.subject) document.getElementById('Subject').value = t.subject;
+            } catch { alert('Could not load the template.'); }
+        });
+
+        document.getElementById('clearBody').addEventListener('click', () => { editor.value = ''; picker.value = ''; });
+
+        document.getElementById('mailForm').addEventListener('submit', (e) => {
+            if (!hasText()) { e.preventDefault(); alert('Please enter a message.'); return; }
+            if (/\[[^\]]{2,60}\]/.test(editor.value.replace(/<[^>]*>/g, '')) &&
+                !confirm('The message still contains [placeholders]. Send anyway?')) { e.preventDefault(); return; }
+            document.getElementById('HtmlBody').value = editor.value;
+        });
+    </script>
+}

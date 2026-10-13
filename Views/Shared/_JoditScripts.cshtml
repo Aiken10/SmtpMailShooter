@@ -1,0 +1,39 @@
+﻿<script src="https://cdn.jsdelivr.net/npm/jodit@4/es2021/jodit.min.js"></script>
+<script>
+    window.createEditor = function (selector, height) {
+        const isDark = () => document.documentElement.classList.contains('dark');
+        const themeName = () => isDark() ? 'app-dark' : 'default';
+        const buttons = [
+            'source', '|',
+            'bold', 'italic', 'underline', '|',
+            'ul', 'ol', '|',
+            'font', 'fontsize', 'brush', '|',
+            'align', 'undo', 'redo', '|',
+            'link', 'table', 'hr', 'symbols', '|',
+            'cut', 'copy', 'paste', 'selectall', 'copyformat', 'eraser', '|',
+            'find', 'spellcheck', 'preview', 'print', 'fullsize'
+        ];
+        // 'app-dark' is our own theme, defined at the end of Styles/app.css
+        const editor = Jodit.make(selector, {
+            height: height || 450,
+            theme: themeName(),
+            placeholder: 'Write your message here...',
+            askBeforePasteHTML: false,
+            showXPathInStatusbar: false,
+            toolbarAdaptive: true,
+            buttons: buttons,
+            buttonsMD: buttons,
+            buttonsSM: buttons,
+            buttonsXS: buttons
+        });
+
+        // Follow the site theme toggle (see wwwroot/js/site.js)
+        document.addEventListener('themechange', function () {
+            const dark = isDark();
+            editor.o.theme = themeName();
+            editor.container.classList.toggle('jodit_theme_app-dark', dark);
+            editor.container.classList.toggle('jodit_theme_default', !dark);
+        });
+        return editor;
+    };
+</script>

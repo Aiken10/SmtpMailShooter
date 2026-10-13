@@ -1,0 +1,84 @@
+# ---------- Build output ----------
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+[Pp]ublishOutput/
+artifacts/
+*.nupkg
+*.snupkg
+
+# ---------- IDE / editor ----------
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+.ionide/
+
+# ---------- Publish profiles with credentials ----------
+*.pubxml.user
+*.publishsettings
+# Uncomment if your .pubxml files contain passwords or server details:
+Properties/PublishProfiles/*.pubxml
+
+# ---------- Secrets and local configuration ----------
+# Never commit real connection strings, SMTP credentials or keys.
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.pem
+
+# ---------- Data Protection key rings (if ever stored on disk) ----------
+keys/
+App_Data/
+DataProtection-Keys/
+
+# ---------- Local databases ----------
+*.mdf
+*.ldf
+*.ndf
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+
+# ---------- Logs and temp files ----------
+[Ll]ogs/
+*.log
+*.tmp
+*.temp
+*.cache
+
+# ---------- Test results and coverage ----------
+[Tt]est[Rr]esult*/
+*.trx
+coverage/
+*.coverage
+*.coveragexml
+TestResults/
+
+# ---------- Package managers ----------
+node_modules/
+.nuget/
+packages/
+project.lock.json
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---------- Notes ----------
+# The Migrations/ folder is intentionally NOT ignored. Commit it:
+# the app cannot create or update the database schema without it.

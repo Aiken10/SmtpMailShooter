@@ -1,0 +1,112 @@
+﻿@model SmtpMailShooter.ViewModels.TemplateListViewModel
+@{
+    ViewData["Title"] = "Templates";
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, start + 4);
+    start = Math.Max(1, end - 4);
+}
+
+<section class="page-header">
+    <div>
+        <div class="eyebrow">LIBRARY</div>
+        <h1 class="page-title">Templates</h1>
+        <p class="page-description">Create templates for common messages. Use [square brackets] for parts to fill in before sending.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">New template</a>
+</section>
+
+<section class="card">
+    <div class="card-body">
+        @if (Model.TotalCount == 0)
+        {
+            <p class="text-sm text-muted-foreground">No templates yet. <a class="link" asp-action="Create">Create your first template</a>.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Subject</th>
+                            <th class="hidden sm:table-cell">Last Updated</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-semibold">@t.Name</td>
+                                <td>@t.Subject</td>
+                                <td class="hidden text-muted-foreground sm:table-cell">@t.UpdatedUtc.ToIstString()</td>
+                                <td>
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a class="btn btn-secondary btn-sm" asp-action="Edit" asp-route-id="@t.Id">Edit</a>
+                                        <form asp-action="Delete" asp-route-id="@t.Id" asp-route-page="@Model.Page" method="post" class="inline"
+                                              onsubmit="return confirm('Delete this template?');">
+                                            <button class="btn btn-destructive-soft btn-sm" type="submit">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pager">
+                <span class="pager-info">Showing @Model.FirstItem&ndash;@Model.LastItem of @Model.TotalCount</span>
+
+                @if (Model.TotalPages > 1)
+                {
+                    <nav class="pagination" aria-label="Template pages">
+                        @if (Model.Page > 1)
+                        {
+                            <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page - 1)">&lsaquo; Prev</a>
+                        }
+                        else
+                        {
+                            <span class="page-link disabled">&lsaquo; Prev</span>
+                        }
+
+                        @if (start > 1)
+                        {
+                            <a class="page-link" asp-action="Index" asp-route-page="1">1</a>
+                            @if (start > 2)
+                            {<span class="page-gap">&hellip;</span>}
+                        }
+
+                        @for (var i = start; i <= end; i++)
+                        {
+                            if (i == Model.Page)
+                            {
+                                <span class="page-link active" aria-current="page">@i</span>
+                            }
+                            else
+                            {
+                                <a class="page-link" asp-action="Index" asp-route-page="@i">@i</a>
+                            }
+                        }
+
+                        @if (end < Model.TotalPages)
+                        {
+                            @if (end < Model.TotalPages - 1)
+                            {<span class="page-gap">&hellip;</span>}
+                            <a class="page-link" asp-action="Index" asp-route-page="@Model.TotalPages">@Model.TotalPages</a>
+                        }
+
+                        @if (Model.Page < Model.TotalPages)
+                        {
+                            <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page + 1)">Next &rsaquo;</a>
+                        }
+                        else
+                        {
+                            <span class="page-link disabled">Next &rsaquo;</span>
+                        }
+                    </nav>
+                }
+            </div>
+        }
+    </div>
+</section>

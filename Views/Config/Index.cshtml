@@ -1,0 +1,56 @@
+@model SmtpConfigViewModel
+@{ ViewData["Title"] = "SMTP Configuration"; }
+<section class="page-header">
+    <div>
+        <div class="eyebrow">SETUP</div>
+        <h1 class="page-title">SMTP configuration</h1>
+        <p class="page-description">SMTP credentials are encrypted before they are stored.</p>
+    </div>
+</section>
+<section class="card">
+    <div class="card-body">
+        <form asp-action="Index" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="form-grid">
+                <div class="field">
+                    <label asp-for="Host" class="label">SMTP host</label>
+                    <input asp-for="Host" class="input" placeholder="smtp.example.com" required />
+                    <span asp-validation-for="Host" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Port" class="label">Port</label>
+                    <input asp-for="Port" class="input" type="number" min="1" max="65535" required />
+                    <span asp-validation-for="Port" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Username" class="label">SMTP username</label>
+                    <input asp-for="Username" class="input" autocomplete="off" required />
+                    <span asp-validation-for="Username" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password" class="label">SMTP password</label>
+                    <input asp-for="Password" class="input" autocomplete="new-password" placeholder="@(Model.HasSavedPassword ? "Leave blank to keep saved password" : "Enter SMTP password")" />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="FromEmail" class="label">Sender email</label>
+                    <input asp-for="FromEmail" class="input" type="email" required />
+                    <span asp-validation-for="FromEmail" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="FromName" class="label">Sender name</label>
+                    <input asp-for="FromName" class="input" />
+                    <span asp-validation-for="FromName" class="field-error"></span>
+                </div>
+            </div>
+            <label class="check-row">
+                <input asp-for="UseStartTls" class="checkbox" />
+                <span>Use STARTTLS (recommended for port 587; uncheck only for implicit TLS such as port 465)</span>
+            </label>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save configuration</button>
+            </div>
+        </form>
+    </div>
+</section>
