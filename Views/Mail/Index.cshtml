@@ -10,7 +10,7 @@
 </section>
 <section class="card">
     <div class="card-body">
-        <form asp-action="Index" method="post" id="mailForm" class="form-stack">
+        <form asp-action="Index" method="post" id="mailForm" enctype="multipart/form-data" class="form-stack">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly"></div>
             <div class="field">
@@ -24,13 +24,13 @@
                 </select>
             </div>
             <div class="field">
-                <label asp-for="To" class="label">To <span class="field-hint">Separate multiple addresses with semicolons</span></label>
-                <input asp-for="To" class="input" placeholder="recipient@example.com" required />
+                <label asp-for="To" class="label">To <span class="field-hint">Separate multiple addresses with commas</span></label>
+                <input asp-for="To" class="input" placeholder="a@example.com, b@example.com" required />
                 <span asp-validation-for="To" class="field-error"></span>
             </div>
             <div class="field">
-                <label asp-for="Cc" class="label">CC <span class="field-hint">Optional; separate addresses with semicolons</span></label>
-                <input asp-for="Cc" class="input" placeholder="team@example.com" />
+                <label asp-for="Cc" class="label">CC <span class="field-hint">Optional; separate addresses with commas</span></label>
+                <input asp-for="Cc" class="input" placeholder="team@example.com, boss@example.com" />
                 <span asp-validation-for="Cc" class="field-error"></span>
             </div>
             <div class="field">
@@ -46,19 +46,47 @@
                 <textarea asp-for="HtmlBody" class="input" rows="14"></textarea>
                 <span asp-validation-for="HtmlBody" class="field-error"></span>
             </div>
+
+            <div class="field">
+                <label for="Attachments" class="label">Attachments <span class="field-hint">Optional; up to 5 files, 10 MB total</span></label>
+                <input type="file" id="Attachments" name="Attachments" multiple
+                       class="input cursor-pointer file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-sm file:font-medium file:text-secondary-foreground" />
+                <ul id="attachmentList" class="field-hint space-y-0.5"></ul>
+                <span asp-validation-for="Attachments" class="field-error"></span>
+            </div>
             <div class="form-actions">
-                <button class="btn btn-primary" type="submit">Send email</button>
+                <button class="btn btn-primary" type="submit" id="sendBtn">
+                    <svg id="sendSpinner" class="hidden size-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+                    <span id="sendLabel">Send email</span>
+                </button>
                 <button class="btn btn-secondary" type="button" id="clearBody">Clear body</button>
             </div>
         </form>
     </div>
 </section>
 
+<div id="sendingOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-background/70 backdrop-blur-sm" role="status" aria-live="polite">
+    <div class="card flex items-center gap-3 px-6 py-4">
+        <svg class="size-5 animate-spin text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+        <div>
+            <div class="text-sm font-semibold">Sending email&hellip;</div>
+            <div class="text-xs text-muted-foreground">Please keep this page open.</div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <partial name="_JoditScripts" />
     <script>
         const editor = createEditor('#HtmlBody', 450);
         const picker = document.getElementById('templatePicker');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearBtn = document.getElementById('clearBody');
+        const sendSpinner = document.getElementById('sendSpinner');
+        const sendLabel = document.getElementById('sendLabel');
+        const overlay = document.getElementById('sendingOverlay');
+        let sending = false;
+
         const hasText = () => editor.value && editor.value.replace(/<[^>]*>/g, '').trim() !== '';
 
         picker.addEventListener('change', async () => {
@@ -73,13 +101,58 @@
             } catch { alert('Could not load the template.'); }
         });
 
-        document.getElementById('clearBody').addEventListener('click', () => { editor.value = ''; picker.value = ''; });
+        document.getElementById('clearBody').addEventListener('click', () => {
+            editor.value = '';
+            picker.value = '';
+            fileInput.value = '';
+            fileList.replaceChildren();
+        });
+
+        function setSending(on) {
+            sending = on;
+            sendBtn.disabled = on;
+            clearBtn.disabled = on;
+            sendSpinner.classList.toggle('hidden', !on);
+            sendLabel.textContent = on ? 'Sending\u2026' : 'Send email';
+            overlay.classList.toggle('hidden', !on);
+            overlay.classList.toggle('flex', on);
+        }
+
+        // If the user returns with the browser Back button, don't leave the page stuck in "sending"
+        window.addEventListener('pageshow', () => setSending(false));
 
         document.getElementById('mailForm').addEventListener('submit', (e) => {
+            if (sending) { e.preventDefault(); return; }          // blocks double-clicks / Enter pressed twice
             if (!hasText()) { e.preventDefault(); alert('Please enter a message.'); return; }
             if (/\[[^\]]{2,60}\]/.test(editor.value.replace(/<[^>]*>/g, '')) &&
                 !confirm('The message still contains [placeholders]. Send anyway?')) { e.preventDefault(); return; }
             document.getElementById('HtmlBody').value = editor.value;
+            if (fileProblem()) { e.preventDefault(); alert(fileProblem()); return; }
+            setSending(true);                                       // only after every check has passed
+        });
+
+        const fileInput = document.getElementById('Attachments');
+        const fileList = document.getElementById('attachmentList');
+        const MAX_FILES = 5, MAX_BYTES = 10 * 1024 * 1024;
+        const BLOCKED = ['.exe', '.bat', '.cmd', '.com', '.scr', '.msi', '.dll', '.js', '.vbs', '.ps1', '.jar', '.hta', '.lnk', '.reg', '.iso'];
+        const fmt = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+
+        function fileProblem() {
+            const files = Array.from(fileInput.files);
+            if (files.length > MAX_FILES) return 'Attach at most ' + MAX_FILES + ' files.';
+            if (files.reduce((s, f) => s + f.size, 0) > MAX_BYTES) return 'Attachments must total 10 MB or less.';
+            const bad = files.find(f => BLOCKED.some(ext => f.name.toLowerCase().endsWith(ext)));
+            return bad ? '"' + bad.name + '" is a blocked file type.' : '';
+        }
+
+        fileInput.addEventListener('change', () => {
+            const problem = fileProblem();
+            if (problem) { alert(problem); fileInput.value = ''; }
+            fileList.replaceChildren(...Array.from(fileInput.files).map(f => {
+                const li = document.createElement('li');
+                li.textContent = f.name + ' (' + fmt(f.size) + ')';   // textContent: file names are never treated as HTML
+                return li;
+            }));
         });
     </script>
 }
